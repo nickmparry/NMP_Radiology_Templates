@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reporting templates</title>
+<style>
+  :root {
+    --bg: #14161a;
+    --card: #1c1f24;
+    --border: #2a2e35;
+    --border-strong: #3a3f47;
+    --text: #e8e6e1;
+    --text-secondary: #a8a49a;
+    --text-muted: #6f6b62;
+    --accent: #6ea8fe;
+    --accent-bg: #17233a;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 60px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  .pinned-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .pinned-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 10px 4px;
+    background: var(--card);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .pinned-btn:hover { background: var(--accent-bg); border-color: var(--accent); }
+  .pinned-btn:active { transform: scale(0.98); }
+
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 0 10px;
+    height: 38px;
+    background: var(--card);
+    margin-bottom: 12px;
+  }
+  .search-wrap input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    flex: 1;
+    color: var(--text);
+    font-family: inherit;
+  }
+  .search-icon, .clear-btn { color: var(--text-muted); font-size: 13px; cursor: default; }
+  .clear-btn { cursor: pointer; }
+  .clear-btn:hover { color: var(--text); }
+
+  .columns-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .box {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  .box-full { grid-column: 1 / -1; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .row:hover { background: var(--accent-bg); }
+  .row .chev {
+    width: 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: transform 0.1s ease;
+    flex-shrink: 0;
+  }
+  .row.expanded > .chev { transform: rotate(90deg); }
+  .row .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .row .name { flex: 1; }
+  .row .copy-hint { font-size: 11px; color: var(--text-muted); opacity: 0; }
+  .row:hover .copy-hint { opacity: 1; }
+  .children { margin-left: 10px; border-left: 0.5px solid var(--border); padding-left: 8px; display: none; }
+  .children.open { display: block; }
+  .children.two-col.open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+  }
+
+  .cat-amber  { background: #3a2c0f; color: #f5c76b; }
+  .cat-blue   { background: #12233a; color: #7db2f0; }
+  .cat-green  { background: #1c2f12; color: #9bd66b; }
+  .cat-red    { background: #3a1414; color: #f08080; }
+  .cat-purple { background: #251d3a; color: #c3aef0; }
+  .cat-gray   { background: #24262a; color: #b9b6ae; }
+
+  #results { display: none; }
+  #results.show { display: block; }
+  .columns-wrap.hidden { display: none; }
+  .results-count { font-size: 12px; color: var(--text-muted); margin: 4px 4px 8px; display: flex; justify-content: space-between; }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(8px);
+    background: #3a3f47;
+    color: #f5f4f2;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .empty { padding: 16px 4px; color: var(--text-muted); font-size: 13px; }
+
+  .last-copied {
+    margin-top: 12px;
+  }
+  .last-copied-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .last-copied-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .last-copied-value {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .last-copied-text {
+    margin: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="pinned-row" id="pinnedRow"></div>
+
+  <div class="search-wrap">
+    <span class="search-icon">&#9906;</span>
+    <input id="search" type="text" placeholder="Search templates…" autocomplete="off" />
+    <span class="clear-btn" id="clearBtn" title="Clear">&times;</span>
+  </div>
+
+  <div class="results-count" id="resultsCount" style="display:none;"></div>
+  <div id="results"></div>
+
+  <div class="columns-wrap" id="columnsWrap">
+    <div class="columns-grid">
+      <div class="box" id="boxLeft"></div>
+      <div class="box" id="boxRight"></div>
+    </div>
+    <div class="box box-full" id="boxBottom"></div>
+    <div class="box box-full last-copied" id="lastCopiedBox">
+      <div class="last-copied-header">
+        <span class="last-copied-label">Last copied</span>
+        <span class="last-copied-value" id="lastCopiedValue">—</span>
+      </div>
+      <pre class="last-copied-text" id="lastCopiedText"></pre>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// Everything the app needs is embedded below - no network calls, no
+// server, works offline. Regenerated by build.py whenever templates change.
+const DATA = {"config": {"pinned": [{"label": "Standard", "path": "Generic/Standard.md"}, {"label": "Basic", "path": "Generic/Basic.md"}, {"label": "XR Chest", "path": "XR/01_XR_Chest.md"}, {"label": "CT Head", "path": "CT/Neuro/01_CT_Head_NonContrast.md"}, {"label": "CT C-spine", "path": "CT/Neuro/07_CT_CervicalSpine.md"}], "columns": [{"box": "left", "folders": ["Procedures", "CT"]}, {"box": "right", "folders": ["MRI", "Ultrasound"]}, {"box": "bottom", "folders": ["XR", "Generic"]}], "twoColumnFolders": ["XR"], "categoryColors": {"CT": "amber", "XR": "blue", "Ultrasound": "green", "Procedures": "red", "MRI": "purple", "Generic": "gray"}}, "files": {"CT/Abdomen_Pelvis/14_CT_AbdoPelvis_PV.md": "CT Abdomen/Pelvis Portal Venous Phase.\n\nClinical History:\n\n\nTechnique:\nCT abdomen pelvis portal venous phase.\n\nComparison:\n\n\nFindings:\nNo pneumoperitoneum or intra-abdominal free fluid. Liver, gallbladder, and pancreas are unremarkable. CBD normal calibre. No pancreatic duct dilation. Spleen and adrenals are within normal limits. Kidneys are within normal limits. No hydronephrosis. Normal CT appearance of the urinary bladder. Bowel is of normal calibre and wall thickness. No pelvic or abdominal lymphadenopathy.\n\nVisualised lung bases are unremarkable. No concerning bony abnormality.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow ", "CT/Abdomen_Pelvis/15_CT_AbdoPelvis_Noncon.md": "CT KUB\n\nClinical History:\n\n\nTechnique:\nCT KUB\n\nComparison:\n\n\nFindings:\nNo hydronephrosis or ureteric calculus. Kidneys are within normal limits. Normal CT appearance of the urinary bladder.\n\nNo pneumoperitoneum or intra-abdominal free fluid. Liver, gallbladder, and pancreas are unremarkable. CBD normal calibre. No pancreatic duct dilation. Spleen and adrenals are within normal limits. Bowel is of normal calibre and wall thickness. No pelvic or abdominal lymphadenopathy.\n\nVisualised lung bases are unremarkable. No concerning bony abnormality.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow \n", "CT/Abdomen_Pelvis/16_CT_IVP.md": "CT IVP\n\nClinical History:\n\n\nTechnique:\nCT IVP \n\nComparison:\n\n\nFindings:\nKidneys are unremarkable. No solid renal lesion. No hydronephrosis or discernible ureteric lesion. Urinary bladder unremarkable. No adrenal lesion.\n\nLiver, gallbladder, and pancreas are unremarkable. CBD normal calibre. No pancreatic duct dilation. Spleen and adrenals are within normal limits. Bowel is of normal calibre and wall thickness. No pelvic or abdominal lymphadenopathy.\n\nVisualised lung bases are unremarkable. No concerning bony abnormality.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow \n", "CT/Abdomen_Pelvis/17_CT_Enterography.md": "CT Enterography\n\nClinical History:\n\n\nTechnique:\nCT enterography protocol.\n\nComparison:\n\n\nFindings:\nSmall bowel: Normal wall thickness and enhancement throughout. No stricture or obstruction.\nTerminal ileum/colon: Normal.\nMesentery: No inflammatory change. No engorged vasa recta.\nLymph nodes: Not enlarged.\nComplications: No abscess or fistula.\n\nImpression:\nNo CT evidence of active small bowel inflammation.\n\nChecklist Before Signing:\n- [ ] Mural hyperenhancement, stratification, wall thickening (active inflammation signs)\n- [ ] Stricture \u2014 length, degree of luminal narrowing, prestenotic dilatation\n- [ ] Fistula / abscess / sinus tract\n- [ ] Comb sign (engorged vasa recta)\n- [ ] Extent and distribution of disease (segments involved)\n", "CT/Abdomen_Pelvis/18_CT_Adrenals.md": "CT Adrenal Protocol\n\nClinical History:\n\n\nTechnique:\nNon-contrast, 1-minute (portal venous), and 15-minute delayed CT through the adrenal glands.\n\nComparison:\n\n\nFindings:\nRight adrenal gland: Normal / nodule ___ cm. Non-contrast attenuation ___ HU. Enhanced attenuation ___ HU. Absolute washout ___ %. Relative washout ___ %.\nLeft adrenal gland: Normal / nodule ___ cm. Non-contrast attenuation ___ HU. Enhanced attenuation ___ HU. Absolute washout ___ %. Relative washout ___ %.\n\nLiver, gallbladder, and pancreas are unremarkable. CBD normal calibre. No pancreatic duct dilation. Spleen and adrenals are within normal limits. Kidneys are within normal limits. No hydronephrosis. Normal CT appearance of the urinary bladder. Bowel is of normal calibre and wall thickness. No pelvic or abdominal lymphadenopathy.\n\nVisualised lung bases are unremarkable. No concerning bony abnormality.\n\nImpression:\nAdrenal nodule(s) with washout characteristics consistent with lipid-rich adenoma. / Indeterminate \u2014 recommend further characterisation.\n\nChecklist Before Signing\n- [ ] Non-contrast HU (< 10 HU supports lipid-rich adenoma)\n- [ ] Absolute washout (> 60%) and relative washout (> 40%) calculated\n- [ ] Size and interval growth on comparison\n- [ ] Recommendation if indeterminate (MRI, PET, follow-up interval)\n", "CT/Chest/09_CT_Chest_NonContrast.md": "CT Chest \u2014 Non-Contrast\n\nClinical History:\n\n\nTechnique:\nCT Chest noncontrast.\n\nComparison:\n\n\nFindings:\nNo suspicious nodule or mass lesion. No consolidation, pneumothorax, or pleural effusion. \n\nNo pericardial effusion. Coronary artery calcification present. No axillary, mediastinal, or hilar lymphadenopathy. Remainder of the mediastinal structures are unremarkable. \n\nVisualised upper abdominal viscera within normal limits. No concerning bony abnormality.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow", "CT/Chest/10_CT_Chest_With_Contrast.md": "CT Chest\n\nClinical History:\n\n\nTechnique:\nCT Chest arterial phase.\n\nComparison:\n\n\nFindings:\nNo lung mass or suspicious nodule. No consolidation, pneumothorax, or pleural effusion. No central pulmonary embolism.\n\nNo pericardial effusion. Coronary artery calcification present. No axillary, mediastinal, or hilar lymphadenopathy. Remainder of the mediastinal structures are unremarkable. \n\nVisualised upper abdominal viscera within normal limits. No concerning bony abnormality.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow\n", "CT/Chest/11_CT_Pulmonary_Angiogram.md": "CTPA\n\nClinical History:\n\n\nTechnique:\nCTPA\n\nComparison:\n\n\nFindings:\nDiagnostic quality study to subsegmental level. No pulmonary embolus. No consolidation, pneumothorax, or pleural effusion. No lung mass or suspicious nodule. \n\nNo pericardial effusion. Coronary artery calcification present. No axillary, mediastinal, or hilar lymphadenopathy. Remainder of the mediastinal structures are unremarkable. \n\nVisualised upper abdominal viscera within normal limits. No concerning bony abnormality.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow\n", "CT/Chest/13_CT_Gated_Aorta.md": "CT Aortic angiogram\n\nClinical History:\n\n\nTechnique:\nCT gated aortic angiogram.\n\nComparison:\n\n\nFindings:\nNo dissection flap, penetrating aortic ulcer, or intramural haematoma. \nAscending, descending aorta, aortic arch, and supra-aortic great vessels opacify appropriately.\nNo central pulmonary embolus.\n\nNo suspicious nodule or mass lesion. No consolidation, pneumothorax, or pleural effusion. \nNo pericardial effusion. Coronary artery calcification present. No axillary, mediastinal, or hilar lymphadenopathy. \nRemainder of the mediastinal structures are unremarkable. \n\nVisualised upper abdominal viscera within normal limits.\nNo concerning bony abnormality.\n\nImpression:\n\nN. McKay Parry - IR Fellow", "CT/Neuro/01_CT_Head_NonContrast.md": "CT Head non-con.\n\nClinical History:\n\n\nTechnique:\nCT Head noncontrast.\n\nComparison:\n\n\nFindings\nNo intracranial haemorrhage. No midline shift, transtentorial or tonsillar herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. Midline (incl sella and pituitary gland) and posterior fossa structures are unremarkable.\n\nOrbits are clear. Mastoid air cells are appropriately aerated. No calvarial or base of skull fracture.\n\nImpression:\nNo acute intracranial pathology.\n\nN. McKay Parry - IR Fellow", "CT/Neuro/02_CT_Head_With_Contrast.md": "CT Head post-con\n\nClinical History:\n\n\nTechnique:\nCT Head post-contrast.\n\nComparison:\n\n\nFindings\nNo intracranial haemorrhage. No midline shift, transtentorial or tonsillar herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. Midline (incl sella and pituitary gland) and posterior fossa structures are unremarkable.\n\nNo enhancing intracranial lesion. Intracranial arteries and dural venous sinuses opacify normally within limitations of non-dedicated study.\n\nOrbits are clear. Mastoid air cells are appropriately aerated.\n\nImpression:\nNo acute intracranial pathology. No enhancing mass lesion.\n\nN. McKay Parry - IR Fellow", "CT/Neuro/03_CT_HN_Angiogram.md": "CTA head and neck angiogram\n\nClinical History:\n\n\nTechnique:\nCT head non-contrast.\nCT head and neck angiogram.\n\nComparison:\n\n\nFindings:\nHead:\nNo intracranial haemorrhage. No midline shift, transtentorial or tonsillar herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. Midline (incl sella and pituitary gland) and posterior fossa structures are unremarkable.\n\nOrbits are clear. Mastoid air cells are appropriately aerated.\n\nHead and neck angiogram:\nConventional three-vessel configuration of the aortic arch. Left and right common carotid arteries opacify normally without high-grade stenosis.\n\nLeft and right internal carotid, middle, and anterior cerebral arteries are patent. No large vessel occlusion.\n\nLeft and right vertebral, posterior cerebral, and the basilar artery are patent. No vertebral artery dissection.\n\nImpression:\nNo intracranial haemorrhage.\nNo large vessel occlusion or dissection. \nNo significant stenosis.\n\nN. McKay Parry - IR Fellow", "CT/Neuro/04_CT_Stroke_Protocol.md": "CT Stroke Protocol.\n\nClinical History:\n\n\nTechnique:\nCT head non-contrast.\nCT head and neck angiogram.\nCT brain perfusion.\n\nComparison:\n\n\nFindings:\nHead:\nNo intracranial haemorrhage. No midline shift, transtentorial or tonsillar herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. Midline (incl sella and pituitary gland) and posterior fossa structures are unremarkable.\n\nOrbits are clear. Mastoid air cells are appropriately aerated.\n\nHead and neck angiogram:\nConventional three-vessel configuration of the aortic arch. Left and right common carotid arteries opacify normally without high-grade stenosis.\n\nLeft and right internal carotid, middle, and anterior cerebral arteries are patent. No large vessel occlusion.\n\nLeft and right vertebral, posterior cerebral, and the basilar artery are patent. No vertebral artery dissection.\n\nPerfusion:\nNo acute perfusion abnormality.\n\nImpression:\nNo intracranial haemorrhage.\nNo large vessel occlusion or dissection. \nNo acute perfusion abnormality.\n\nN. McKay Parry - IR Fellow", "CT/Neuro/05_CT_Venogram_Head.md": "CT Head Venogram\n\n\nClinical History:\n\n\nTechnique\nCT head venogram\n\nComparison:\n\n\nFindings\nNo intracranial haemorrhage. No midline shift, transtentorial or tonsillar herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. Midline (incl sella and pituitary gland) and posterior fossa structures are unremarkable.\n\nSuperior sagittal, inferior sagittal, transverse, sigmoid, and straight sinuses are patent. Internal cerebral veins are patent. \nMajor cortical and proximal internal jugular veins are patent. Intracranial arteries opacify normally for phase of study.\n\nOrbits are clear. Mastoid air cells are appropriately aerated.\n\nImpression\nNo intracranial haemorrhage.\nNo dural venous sinus thrombosis.\n\nN. McKay Parry - IR Fellow.\n", "CT/Neuro/06_CT_Temporal_Bones_Facial_Sinus.md": "CT Facial bones\n\nClinical History:\n\n\nTechnique:\nCT facial bones noncontrast.\n\nComparison:\n\n\nFindings:\nNo zygomatic arch, orbital wall, or pterygoid plate fracture. No mandibular or other maxillary fracture. Nasal bone intact. Dentition intact. No temporal bone fracture. Ossicular chain intact. No mastoid air cell effusion. No calvarial fracture. No concerning soft tissue lesion.\n\nNo intracranial haemorrhage. Paranasal sinuses appropriately aerated. \n\nImpression:\nNo craniofacial fracture.\n\nN. McKay Parry - IR Fellow", "CT/Neuro/07_CT_CervicalSpine.md": "CT Spine \u2014 Cervical\n\nClinical History:\n\n\nTechnique:\nCT cervical spine non-contrast.\n\nComparison:\n\n\nFindings:\nNo prevertebral soft tissue swelling. Craniocervical junction is intact. No abnormal widening of the intervertebral disc spaces, facet joints, or spinous processes. No cervical or occipital condyle fracture. Multilevel degenerative changes of the cervical spine.\n\nSoft tissues are unremarkable. Lung apices are clear. Aerodigestive tract is patent. Thyroid gland is unremarkable.\n\nImpression:\nNo cervical vertebral fracture.\n\nN. McKay Parry - IR Fellow.", "CT/Neuro/08_CT_LSSpine.md": "CT Spine \u2014 Thoracic / Lumbar\n\nClinical History\n\n\nTechnique:\nNon-contrast CT of the thoracic/lumbar spine with multiplanar reformats.\n\nComparison:\n\n\nFindings:\nAlignment: Normal. No listhesis.\nVertebral bodies: No fracture.\nDiscs: Preserved disc spaces, no significant degenerative change.\nSpinal canal / neural foramina: Patent.\nParaspinal soft tissues: Normal.\n\nVisualised ribs are intact. Visualised lungs and intra-abdominal structures are unremarkable.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow\n", "CT/Oncology/21_CT_Oncology_Staging_Restaging.md": "CT Oncology Staging\n\nClinical History:\n    \n\nTechnique:\nCT head pre- and post-contrast.\nCT chest arterial phase.\nCT abdomen and pelvis portal venous phase.\n\nComparison:\n\n\nFindings:\nPrimary -\n\n\nLymph Nodes - \n\n\nMetastases - \n\n\nOther\nNo central pulmonary embolus. No consolidation or pleural effusion. No pericardial effusion.\nThyroid gland is unremarkable. Liver, spleen, pancreas, gallbladder, and adrenals are unremarkable.\nKidneys are within normal limits. No hydronephrosis. Normal CT appearance of the urinary bladder.\nBowel is of normal calibre and wall thickness. \n\nImpression:\n\n\nN. McKay Parry - IR Fellow.", "CT/Trauma/20_CT_Trauma_Pan_Scan.md": "CT Trauma Pan-Scan\n\nClinical History:\n\n\nTechnique:\nTrauma series. \n\nComparison:\n\n\nFindings:\nHead: \nNo intracranial haemorrhage. No midline shift, transtentorial or tonsillar herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. Midline (incl sella and pituitary gland) and posterior fossa structures are unremarkable.\n\nOrbits are clear. Mastoid air cells are appropriately aerated. No calvarial or base of skull fracture.\n\nC-spine: \nNo prevertebral soft tissue thickening. Appropriate alignment of the cervical spine. Craniocervical junction is intact. No abnormal widening of IV disc spaces, facet joints, or spinous processes. No cervical vertebral or occipital condyle fracture. Aerodigestive tract is patent. \n\nChest: \nNo pneumothorax or pleural effusion. No pulmonary laceration or contusion. No pericardial effusion. No traumatic aortic injury. No pneumomediastinum. No CT definable oesophageal injury. No subcutaneous emphysema. \n\nNo sternal, clavicular, or scapular fracture. No thoracic vertebral fracture. No rib fracture.\n\nAbdomen/pelvis: \nNo pneumoperitoneum or intra-abdominal free fluid. Liver, spleen, kidneys, adrenals, pancreas, gallbladder are unremarkable. Bladder and remainder of pelvic structures are within normal limits. No discernible bowel or mesenteric injury noting these can be occult on imaging.\n\nNo lumbosacral fracture. Pelvis is intact. No pubic symphysis or SIJ widening. No proximal femoral fracture.\n\nImpression:\nNo intracranial haemorrhage. No skull or cervical vertebral fracture. \nNo thoracic injury.\nNo abdominal injury. \n\nN. McKay Parry - IR Fellow.", "CT/Vascular/19_CT_LowerLimbAngio.md": "CT lower limb angiogram\n\nClinical History:\n\n\nTechnique:\nCT lower limb angiogram.\n\nComparison:\n\n\nFindings:\nAngiogram:\nAbdominal aorta: Normal calibre throughout. No aneurysm.\nIliac arteries: Left and right common/internal/external iliacs are patent. ___ atherosclerotic disease.\nRight Leg: Common/deep/superficial femoral and popliteal arteries are patent. Normal three-vessel runoff. No significant stenosis or occlusion.\nLeft Leg: Common/deep/superficial femoral and popliteal arteries are patent. Normal three-vessel runoff. No significant stenosis or occlusion.\n\nOther:\nVisualised intraabdominal structures are unremarkable. Bowel is of normal calibre and wall thickness. No abdominal or pelvic lymphadenopathy. No concerning bony abnormality.\n\nImpression:\nNo aneurysm or haemodynamically significant stenosis.\n\nN. McKay Parry - IR Fellow.\n", "Generic/Basic.md": "Clinical:\n\n\nFindings:\n\n\nN. McKay Parry - IR Fellow\n", "Generic/Standard.md": "Clinical:\n\n\nTechnique:\n\n\nComparison:\n\n\nFindings:\n\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n", "MRI/Abdomen_Pelvis/14_MRI_Liver_Pancreas_Multiphase.md": "MRI Liver/Pancreas \u2014 Multiphase\n\nClinical:\n\n\nTechnique:\n\n\nComparison:\n\n\nFindings:\nLiver: No morphological features of cirrhosis. No steatosis. No focal hepatic lesion. Portal, splenic, hepatic veins are patent.\n\nBiliary tree: Conventional anatomy. No intrahepatic or extrahepatic biliary dilatation.\n\nGallbladder: No cholelithiasis or pericholecystic fluid.\n\nPancreas: No mass lesion. No pancreatic duct dilation. \n\nSpleen: Normal size. No mass lesion.\n\nAdrenal glands: Unremarkable.\n\nKidneys: No hydronephrosis. No suspicious renal lesion.\n\nBowel/peritoneum: No ascites. \n\nLymph nodes: No lymphadenopathy.\n\nBones/soft tissues: Unremarkable.\n\nComment:\n\n\nN. McKay Parry - Radiologist.\n", "MRI/Abdomen_Pelvis/15_MRI_Pelvis_Female_General.md": "MRI Pelvis \u2014 Female, General\n\nClinical:\n\n\nTechnique:\nMRI pelvis, non-contrast.\n\nComparison:\n\n\nFindings:\nUterus is normal in size, position and zonal anatomy, without focal myometrial or endometrial lesion. Endometrial stripe is within normal limits for age/cycle phase. Cervix is unremarkable. Ovaries are normal in size and signal bilaterally, without adnexal mass. Bladder and rectum are unremarkable. No pelvic side wall or nodal abnormality. No free fluid or pelvic soft tissue mass.\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n", "MRI/Abdomen_Pelvis/16_MRI_Prostate_mpMRI.md": "MRI Prostate (mpMRI)\n\nClinical:\n\n\nTechnique:\nMultiparametric MRI prostate (T2, DWI/ADC, DCE sequences), per PI-RADS protocol.\n\nComparison:\n\n\nFindings:\nProstate gland is normal in size for age, with preserved zonal anatomy. No discrete lesion on T2, DWI/ADC or dynamic contrast-enhanced sequences (PI-RADS 1). No extraprostatic extension, seminal vesicle invasion or capsular breach. Seminal vesicles are unremarkable. No pelvic lymphadenopathy or suspicious osseous lesion within the field of view.\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n\n---\n\nChecklist\n- Prostate volume (mL) / PSA density\n- Zonal anatomy assessed (peripheral, transition, central)\n- Lesion(s): location (sector map), size, T2 score, DWI/ADC score, DCE (+/-)\n- Overall PI-RADS category per lesion (1\u20135)\n- Extraprostatic extension\n- Seminal vesicle invasion\n- Neurovascular bundle involvement\n- Pelvic lymph nodes\n- Bones within field of view\n", "MRI/Abdomen_Pelvis/17_MRI_Fistula.md": "MR Fistula (Perianal)\n\nClinical:\n\n\nTechnique:\nMRI pelvis, perianal fistula protocol, non-contrast.\n\nComparison:\n\n\nFindings:\nAnal sphincter complex (internal and external anal sphincters, puborectalis) is intact and normal in signal. No fistulous tract, abscess or collection identified. No perianal inflammatory change.\n\nPrimary tract:\nInternal opening:\nExternal opening:\nSecondary extension / horseshoe tract:\nSphincter involvement (IAS / EAS / puborectalis):\nAbscess / collection:\nInflammatory activity (STIR / post-contrast):\nParks classification:\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n\n---\n\nSequence guide\n- Primary tract course \u2014 high-resolution axial T2, axial/coronal STIR or T2 fat-sat\n- Internal / external opening \u2014 axial and coronal T2, STIR\n- Sphincter integrity (IAS/EAS) \u2014 high-resolution axial T2, axial T1\n- Abscess / collection \u2014 STIR, T2 fat-sat, post-contrast T1 fat-sat if given\n- Inflammatory activity / enhancement \u2014 STIR, post-contrast T1 fat-sat\n- Horseshoe / secondary tracts \u2014 axial and coronal STIR or T2 fat-sat\n", "MRI/MSK/10_MRI_Knee.md": "MRI Knee\n\nClinical:\n\n\nTechnique:\nMRI knee, non-contrast.\n\nComparison:\n\n\nFindings:\nMenisci are intact, without tear. Cruciate and collateral ligaments are intact. Extensor mechanism is intact. Articular cartilage is preserved throughout. No bone marrow oedema or fracture. No significant joint effusion. Extra-articular soft tissues are unremarkable.\n\nMenisci:\nLigaments (ACL / PCL / MCL / LCL):\nCartilage:\nBone / marrow:\nExtensor mechanism:\nJoint effusion / synovium:\nExtra-articular soft tissues:\n\nComment:\n\n\nN. McKay Parry - IR Fellow", "MRI/MSK/11_MRI_Shoulder.md": "MRI Shoulder\n\nClinical:\n\n\nTechnique:\nMRI shoulder, non-contrast.\n\nComparison:\n\n\nFindings:\nRotator cuff tendons are intact, without tear or significant tendinosis. Biceps tendon and anchor are intact. Labrum is intact. Acromioclavicular joint is unremarkable. Glenohumeral articular cartilage is preserved. No bone marrow oedema or fracture. No significant subacromial-subdeltoid bursal fluid.\n\nRotator cuff:\nBiceps tendon / anchor:\nLabrum:\nAcromioclavicular joint:\nGlenohumeral cartilage:\nBone / marrow:\nBursae:\n\nComment:\n\n\nN. McKay Parry - IR Fellow", "MRI/MSK/12_MRI_Hip.md": "MRI Hip\n\nClinical:\n\n\nTechnique:\nMRI hip, non-contrast.\n\nComparison:\n\n\nFindings:\nAcetabular and femoral labrum is intact. Articular cartilage is preserved. No bone marrow oedema, fracture or avascular necrosis. Periarticular tendons (iliopsoas, gluteal, hamstring origin) are intact. No significant joint effusion. Extra-articular soft tissues are unremarkable.\n\nLabrum:\nCartilage:\nBone / marrow:\nTendons:\nJoint effusion / synovium:\nExtra-articular soft tissues:\n\nComment:\n\n\nN. McKay Parry - IR Fellow", "MRI/MSK/13_MRI_Wrist.md": "MRI Wrist\n\nClinical:\n\n\nTechnique:\nMRI wrist, non-contrast.\n\nComparison:\n\n\nFindings:\nTriangular fibrocartilage complex is intact. Scapholunate and lunotriquetral ligaments are intact. Carpal bones and distal radius/ulna demonstrate normal marrow signal, without fracture. Flexor and extensor tendons are intact. No significant joint effusion. Extra-articular soft tissues are unremarkable.\n\nTFCC:\nIntrinsic ligaments (SL / LT):\nCarpal bones / marrow:\nTendons:\nJoint effusion / synovium:\nExtra-articular soft tissues:\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n\n---\n\nSequence guide\n- TFCC \u2014 coronal PD/T2 fat-sat\n- Intrinsic ligaments \u2014 coronal/axial PD or T2 fat-sat (\u00b1 MR arthrogram)\n- Carpal bones / marrow \u2014 T1, STIR\n- Tendons \u2014 axial T2 fat-sat\n- Joint effusion / synovium \u2014 T2 fat-sat\n- Extra-articular soft tissues \u2014 axial/coronal T2 fat-sat\n", "MRI/Neuro/01_MRI_Brain_NonContrast.md": "MRI Brain \u2014 Non-contrast\n\nClinical:\n\n\nTechnique:\nMRI brain, non-contrast.\n\nComparison:\n\n\nFindings:\nNo abnormal restricted diffusion. No susceptibility artefact to suggest intracranial haemorrhage. No discernible mass, midline shift, transtentorial or tonsiller herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. Major intracranial flow voids are preserved. Sella, pituitary gland and posterior fossa structures are unremarkable. No calvarial marrow signal abnormality.\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n", "MRI/Neuro/02_MRI_Brain_WithContrast.md": "MRI Brain \u2014 With Contrast\n\nClinical:\n\n\nTechnique:\nMRI brain, pre- and post-contrast.\n\nComparison:\n\n\nFindings:\nNo abnormal restricted diffusion. No susceptibility artefact to suggest intracranial haemorrhage. No discernible mass, midline shift, transtentorial or tonsiller herniation. Ventricles and basal cisterns are patent. Grey-white matter differentiation is preserved. No enhancing mass lesion or leptomeningeal enhancement. No enhancing mass lesion.\n\nMajor intracranial flow voids are preserved. Sella, pituitary gland and posterior fossa structures are unremarkable. No calvarial marrow signal abnormality.\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n", "MRI/Neuro/04_MRI_Pituitary_IACs.md": "MRI Pituitary / IACs \u2014 With Contrast\n\nClinical:\n\n\nTechnique:\nMRI pituitary/IACs, pre- and post-contrast.\n\nComparison:\n\n\nFindings:\nPituitary gland is normal in size, signal and enhancement, without discrete adenoma. Pituitary stalk is midline and non-thickened. Optic chiasm is normal in position and signal, without compression. Cavernous sinuses are unremarkable, with no invasion. Internal auditory canals and cerebellopontine angles are symmetric, with no mass and normal enhancement of the facial/vestibulocochlear nerve complexes. No extra-axial collection or abnormal parenchymal signal.\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n\nIf mass lesion present: \nPituitary gland: [Normal / mass lesion identified]. Gland measures [___]mm in height (AP x transverse x craniocaudal: [___] x [___] x [___]mm).\n\nLesion characteristics (if present):\n- Location: [___] (midline / lateral / left / right)\n- Size: [___]mm (AP x transverse x craniocaudal)\n- Signal characteristics: [T1 ___, T2 ___]\n- Enhancement pattern: [___] (homogeneous / heterogeneous, relative to normal gland enhancement)\nPituitary stalk: [Midline / deviated toward ___]. Thickness [___]mm.\nOptic chiasm: [No compression / compression noted, distance from lesion ___mm].\nCavernous sinus: [No invasion / invasion of RIGHT/LEFT cavernous sinus, Knosp grade ___].\nSphenoid sinus: [Normal / involved].\nSuprasellar extension: [None / present, extending ___mm above the diaphragma sellae].\nRemainder of brain: [Unremarkable / other findings].", "MRI/Neuro/05_MRI_Brain_MS.md": "MRI Brain \u2014 Multiple Sclerosis\n\nClinical:\n\n\nTechnique:\nMRI brain performed including [T2/FLAIR, T1 pre- and post-contrast, DWI] sequences.\n\nComparison:\n\n\nFindings:\nLesion burden: [___] T2/FLAIR hyperintense lesions identified.\n\nDistribution:\n- Periventricular: [present/absent], [___] lesions, [Dawson's fingers present/absent]\n- Juxtacortical/cortical: [present/absent], [___] lesions\n- Infratentorial (brainstem/cerebellum): [present/absent], [___] lesions\n- Spinal cord (if imaged): [present/absent], [___] lesions\n\nCorpus callosum: [Involved/not involved]. [Thinning/atrophy present/absent].\n\nEnhancement: [___] enhancing lesions identified, pattern [nodular/ring/open-ring], located [___].\n\nChronic lesions (T1 black holes): [Present/absent], [___] in number.\n\nInterval change: [No new lesions / ___ new lesions / ___ enlarging lesions] compared with prior study.\n\nOptic nerves (if assessed): [Normal / signal change or enhancement, side ___].\n\nAtrophy: [None / generalised / focal, e.g., corpus callosum].\n\nOther findings: [___].\n\nComment:\n[___] T2/FLAIR lesions in a [pattern] distribution, [with/without] [___] enhancing lesions, [stable / new lesions] compared with prior imaging.\nFindings [consistent with / not specific for] demyelinating disease.\n\nN. McKay Parry - SMO\n", "MRI/Spine/06_MRI_Spine_Cervical.md": "MRI Spine \u2014 Cervical\n\nClinical:\n\n\nTechnique:\nMRI cervical spine, non-contrast.\n\nComparison:\n\n\nFindings:\nCervical lordosis is maintained. Appropriate marrow signal. Craniocervical junction is unremarkable. Central cord is of normal calibre, no myelomalacia. Paraspinal soft tissues are unremarkable.\n\nC2-3:\nC3-4:\nC4-5:\nC5-6:\nC6-7:\nC7-T1:\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n\n---\n\nNormal wording\nNo significant disc disease, canal stenosis or foraminal narrowing.\n\nSequence guide\n- Alignment / vertebral body height \u2014 sagittal T1/T2\n- Vertebral marrow signal (oedema, fracture, lesion) \u2014 sagittal T1, STIR\n- Disc hydration / height (degeneration) \u2014 sagittal T2\n- Disc bulge / protrusion / extrusion \u2014 axial T2, sagittal T2\n- Central canal stenosis \u2014 axial T2, sagittal T2\n- Lateral recess / neural foraminal stenosis \u2014 axial T2, parasagittal T1/T2\n- Facet arthropathy \u2014 axial T2\n- Cord signal (myelomalacia, myelopathy, syrinx) \u2014 sagittal T2, axial T2\n- Paraspinal soft tissues \u2014 axial/sagittal T2, STIR\n", "MRI/Spine/07_MRI_Spine_Thoracic.md": "MRI Spine \u2014 Thoracic\n\nClinical:\n\n\nTechnique:\nMRI thoracic spine, non-contrast.\n\nComparison:\n\n\nFindings:\nAppropriate thoracic spine alignment. Marrow signal is within normal limits. No central cord abnormality. Paraspinal soft tissues are unremarkable.\n\nT1-2:\nT2-3:\nT3-4:\nT4-5:\nT5-6:\nT6-7:\nT7-8:\nT8-9:\nT9-10:\nT10-11:\nT11-12:\nT12-L1:\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n\n---\nNormal \nNo significant disc disease, canal stenosis or foraminal narrowing.\n\nSequence guide\n- Alignment / vertebral body height \u2014 sagittal T1/T2\n- Vertebral marrow signal (oedema, fracture, lesion) \u2014 sagittal T1, STIR\n- Disc hydration / height (degeneration) \u2014 sagittal T2\n- Disc bulge / protrusion / extrusion \u2014 axial T2, sagittal T2\n- Central canal stenosis \u2014 axial T2, sagittal T2\n- Lateral recess / neural foraminal stenosis \u2014 axial T2, parasagittal T1/T2\n- Facet arthropathy \u2014 axial T2\n- Cord signal (myelomalacia, myelopathy, syrinx) \u2014 sagittal T2, axial T2\n- Paraspinal soft tissues \u2014 axial/sagittal T2, STIR\n", "MRI/Spine/08_MRI_Spine_Lumbar.md": "MRI Spine \u2014 Lumbar\n\nClinical:\n\n\nTechnique:\nMRI lumbar spine, non-contrast.\n\nComparison:\n\n\nFindings:\nVertebral body heights are maintained. Alignment is preserved. No acute osseous abnormality. The conus terminates normally at the L1/L2 level and demonstrates normal signal. No compression of the cauda equina nerve roots. No epidural collection or other compressive lesion identified.\n\nL1-2:\nL2-3:\nL3-4:\nL4-5:\nL5-S1:\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n\n---\n\nNormal\nNo significant disc bulge, spinal canal stenosis or foraminal narrowing.\n\nSequence guide\n- Alignment / vertebral body height \u2014 sagittal T1/T2\n- Vertebral marrow signal (oedema, fracture, lesion) \u2014 sagittal T1, STIR\n- Conus medullaris level / signal \u2014 sagittal T1/T2\n- Disc hydration / height (degeneration) \u2014 sagittal T2\n- Disc bulge / protrusion / extrusion \u2014 axial T2, sagittal T2\n- Central canal stenosis \u2014 axial T2, sagittal T2\n- Lateral recess / neural foraminal stenosis \u2014 axial T2, parasagittal T1/T2\n- Facet arthropathy \u2014 axial T2\n- Cauda equina / nerve root crowding \u2014 axial T2, sagittal T2\n- Paraspinal soft tissues \u2014 axial/sagittal T2, STIR\n", "MRI/Spine/09_MRI_Whole_Spine.md": "MRI Whole Spine (Screening / Mets)\n\nClinical:\n\n\nTechnique:\nMRI whole spine, non-contrast.\n\nComparison:\n\n\nFindings:\n\n\nComment:\n\n\nN. McKay Parry - IR Fellow\n", "Procedures/Awaiting_Templates/37_Prostate_artery_embolisation.md": "Prostate Artery Embolisation\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nLEFT/RIGHT common femoral/radial artery identified and punctured under US guidance.\n\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\nCone-beam CT/angiogram performed to define pelvic and prostatic arterial anatomy.\n\nCatheter/microcatheter used to selectively catheterise the LEFT prostatic artery.\nEmbolisation performed to stasis using [___]micron particles.\nProcedure repeated for the contralateral (RIGHT) prostatic artery.\n\nCompletion angiogram confirming satisfactory devascularisation.\nSheath removed and haemostasis achieved with manual pressure/closure device.\n\nPatient tolerated procedure well. No periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\n\nPost-Procedure:\nBed rest for [_] hours, groin/wrist observation as per access site.\nAnalgesia as required.\nMonitor for urinary retention, haematuria or post-embolisation syndrome.\nContinue urinary catheter if in situ as per urology advice.\n\nN. McKay Parry - IR Fellow", "Procedures/Awaiting_Templates/38_Uterine_artery_embolisation.md": "Uterine Artery Embolisation\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic (DSA) guidance.\nLEFT/RIGHT common femoral/radial artery identified and punctured under US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\nSheath inserted over wire.\nCatheter/microcatheter used to selectively catheterise the LEFT uterine artery, angiogram performed confirming fibroid vascularity.\nEmbolisation performed to stasis using [___]micron particles.\nProcedure repeated for the contralateral (RIGHT) uterine artery.\nCompletion angiogram confirming satisfactory devascularisation.\nSheath removed and haemostasis achieved with manual pressure/closure device.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nFluoroscopically guided bilateral uterine artery embolisation via the LEFT/RIGHT common femoral/radial artery as described.\n\nPost-Procedure:\nBed rest for [_] hours, groin/wrist observation as per access site.\nRegular analgesia and antiemetics for post-embolisation syndrome.\nMonitor for fever, pain and vaginal discharge.\nDischarge advice regarding expected post-embolisation symptoms.\n\nN. McKay Parry - IR Fellow", "Procedures/Awaiting_Templates/39_TACE.md": "Uterine Artery Embolisation\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic (DSA) guidance.\nLEFT/RIGHT common femoral/radial artery identified and punctured under US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\nSheath inserted over wire.\nCatheter/microcatheter used to selectively catheterise the LEFT uterine artery, angiogram performed confirming fibroid vascularity.\nEmbolisation performed to stasis using [___]micron particles.\nProcedure repeated for the contralateral (RIGHT) uterine artery.\nCompletion angiogram confirming satisfactory devascularisation.\nSheath removed and haemostasis achieved with manual pressure/closure device.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nFluoroscopically guided bilateral uterine artery embolisation via the LEFT/RIGHT common femoral/radial artery as described.\n\nPost-Procedure:\nBed rest for [_] hours, groin/wrist observation as per access site.\nRegular analgesia and antiemetics for post-embolisation syndrome.\nMonitor for fever, pain and vaginal discharge.\nDischarge advice regarding expected post-embolisation symptoms.\n\nN. McKay Parry - IR Fellow", "Procedures/Awaiting_Templates/40_SIRT.md": "Uterine Artery Embolisation\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic (DSA) guidance.\nLEFT/RIGHT common femoral/radial artery identified and punctured under US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\nSheath inserted over wire.\nCatheter/microcatheter used to selectively catheterise the LEFT uterine artery, angiogram performed confirming fibroid vascularity.\nEmbolisation performed to stasis using [___]micron particles.\nProcedure repeated for the contralateral (RIGHT) uterine artery.\nCompletion angiogram confirming satisfactory devascularisation.\nSheath removed and haemostasis achieved with manual pressure/closure device.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nFluoroscopically guided bilateral uterine artery embolisation via the LEFT/RIGHT common femoral/radial artery as described.\n\nPost-Procedure:\nBed rest for [_] hours, groin/wrist observation as per access site.\nRegular analgesia and antiemetics for post-embolisation syndrome.\nMonitor for fever, pain and vaginal discharge.\nDischarge advice regarding expected post-embolisation symptoms.\n\nN. McKay Parry - IR Fellow", "Procedures/Awaiting_Templates/41_PTC.md": "Uterine Artery Embolisation\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic (DSA) guidance.\nLEFT/RIGHT common femoral/radial artery identified and punctured under US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\nSheath inserted over wire.\nCatheter/microcatheter used to selectively catheterise the LEFT uterine artery, angiogram performed confirming fibroid vascularity.\nEmbolisation performed to stasis using [___]micron particles.\nProcedure repeated for the contralateral (RIGHT) uterine artery.\nCompletion angiogram confirming satisfactory devascularisation.\nSheath removed and haemostasis achieved with manual pressure/closure device.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nFluoroscopically guided bilateral uterine artery embolisation via the LEFT/RIGHT common femoral/radial artery as described.\n\nPost-Procedure:\nBed rest for [_] hours, groin/wrist observation as per access site.\nRegular analgesia and antiemetics for post-embolisation syndrome.\nMonitor for fever, pain and vaginal discharge.\nDischarge advice regarding expected post-embolisation symptoms.\n\nN. McKay Parry - IR Fellow", "Procedures/Biopsy/13_US_Biopsy_Generic.md": "US Biopsy\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nTarget lesion identified in the [___].\nTotal [___]ml 1% lignocaine to skin and soft tissue overlying the entry site.\n[___]g core biopsy needle advanced.\n[_] x [_]mm [16/18/20]g cores obtained.\nSamples sent in fresh and formalin.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nUS-guided biopsy of the [___] performed as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Biopsy/14_US_FNA_Thyroid.md": "US FNA Thyroid\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nTotal [___]ml 1% lignocaine to skin and soft tissue overlying the LEFT/RIGHT [__] nodule.\n[_] passes with 25 g needle performed. Cytologist confirmed presence of cells.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nUS-guided FNA as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Biopsy/15_Bone_biopsy.md": "Bone Biopsy\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nTarget lesion identified in the [__].\nTotal [_]ml 1% lignocaine to skin, soft tissue and periosteum overlying the entry site.\n[_]g coaxial needle advanced to the lesion via a [_] approach.\n[_]mm [_]g core sample obtained and sent for pathology in fresh sample pot.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nCT-guided bone biopsy of the [__] as described.\n\nPost-Procedure:\nObserve for signs of infection or bleeding at the biopsy site and notify immediately.\nCan return to ward/discharge following post-procedural and sedation observations as per protocol.\n\nN. McKay Parry - IR Fellow", "Procedures/Biopsy/16_CT_Lung_Biopsy.md": "CT Lung Biopsy\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nSterile technique throughout. \nPerformed under CT guidance.\nTarget lesion identified in the [__].\nTotal [_]ml 1% lignocaine to skin and pleura.\n[_]g coaxial needle advanced into nodule.\n[_] x [10/20]mm [_]g cores obtained. Sent in formalin and fresh.\nDressing applied. \n\nPost-procedure CT performed: \nNo pneumothorax. Minimal perilesional haemorrhage.\n\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nPost-Procedure:\nChest X-ray at 2hrs\nPatient to remain in bed with biopsy side down as long as tolerated. \nReview at 3hrs with view for discharge.\nObserve for haemoptysis, dyspnoea or significant chest pain. Notify concerns. \n\nN. McKay Parry - IR Fellow", "Procedures/Biopsy/17_Liver_biopsy.md": "Liver Biopsy\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nTarget [lesion/parenchyma] identified in the [__] segment.\nTotal [_]ml 1% lignocaine to skin, peritoneum and liver capsule overlying the entry site.\n[17G] coaxial needle advanced. \n[1] x [20]mm [16G] cores obtained. Sent to pathology.\nGel foam pledgelets to tract.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nUS guided liver biopsy as described.\n\nPost-Procedure:\nBed rest, right side down, for [2]hrs.\nPost-sedation obs as per protocol.\nReview at [4]hrs with view for discharge.\n\nN. McKay Parry - IR Fellow", "Procedures/Biopsy/18_Renal_biopsy.md": "Renal Biopsy\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nPatient positioned prone.\nLower pole of the LEFT/RIGHT kidney identified.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\n[17G] coaxial needle advanced. \n[1] x [20]mm [18G] cores obtained. Sent to pathology.\nGel foam pledgelets to tract.\nPatient tolerated procedure well. No periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nUS guided core biopsy of the LEFT/RIGHT kidney as described.\n\nPost-Procedure:\nBed rest, right side down, for [2]hrs.\nPost-sedation obs as per protocol.\nMonitor for haematuria as well as bleeding to entry site.\n\nN. McKay Parry - IR Fellow", "Procedures/Drains_Aspiration/19_CT_Drain.md": "CT Drain Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nCollection identified in the [__]\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\n18g [_] needle advanced into collection and [_]ml fluid aspirated. Sent to pathology.\n[___]Fr multipurpose drain inserted via seldinger technique.\nDrain secured to skin and connected to drainage bag. \nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nCT-guided drain insertion into [_] as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Drains_Aspiration/20_US_Drain.md": "US Drain Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nCollection identified in the [__]\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\n18g needle advanced into collection and [_] aspirated. Sent to pathology.\n[___]Fr multipurpose drain inserted via seldinger technique.\nDrain secured to skin and connected to drainage bag. \nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nUS-guided drain inserted as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Drains_Aspiration/21_US_Chest_drain.md": "US Chest Drain\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nSuitable pocket identified in the RIGHT/LEFT hemithorax.\nTotal 10ml 1% lignocaine to skin and pleura.\n18g needle advanced into the pleural cavity.\n[_] ml sample sent for [biochemistry/cytology/culture]. Wire exchange.\n[___]Fr multipurpose drain inserted via seldinger technique.\nDrain secured to skin and connected to underwater seal, noted to be swinging and bubbling.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nUS-guided chest drain inserted as described.\nDrainage instructions and management as per treating team.\n\nN. McKay Parry - IR Fellow", "Procedures/Drains_Aspiration/22_US_Ascites.md": "US Ascites\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nSuitable pocket of ascites identified in the RIGHT/LEFT lower quadrant.\nTotal 10ml 1% lignocaine to skin and peritoneum overlying the entry site.\n18g needle advanced into the peritoneal cavity. Wire exchange. \n8.5fr multipurpose drain inserted via seldinger technique.\nStraw coloured fluid draining freely. X ml sample sent for pathology.\nDrain secured to skin and connected to drainage bag.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nUS-guided ascites drain as described\nDrainage instructions and management as per treating team.\nDrain clamped for transport.\n\nN. McKay Parry - IR Fellow", "Procedures/Drains_Aspiration/23_CT_Lumbar_Puncture.md": "CT Lumbar Puncture\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance at the L[_]/L[_] level.\nPatient positioned RIGHT/LEFT lateral decubitus.\nTotal [_]ml 1% lignocaine to skin and soft tissue. \n22g spinal needle advanced into thecal sac. \n\nOpening pressure: [_]cmH2O. \n[_]ml CSF collected sequentially and sent for pathology\n\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nCT-guided lumbar puncture as described.\nPatient to remain supine for 1hr. \nMonitor for post-dural puncture headache, back pain or neurological symptoms.\n\nN. McKay Parry - IR Fellow", "Procedures/Enteral_Access/33_RIG_insertion.md": "RIG Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic guidance after review of prior imaging to confirm appropriate for procedure.\nNasogastric tube placed and stomach insufflated with air.\nTotal [_]ml 1% lignocaine to skin, soft tissue and stomach overlying the entry site.\nGastropexy performed with [3x] fasteners placed under fluoroscopic guidance, position confirmed with contrast.\nStomach accessed via 18G angio needle. Wire coiled within the gastric lumen.\nTelescopic tract dilation and [___]Fr gastrostomy tube inserted.\nSecured via balloon filled with [_]ml distilled water.\nContrast injected confirming intragastric position.\nTube secured to skin with external fixation device.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nPost-Procedure:\n[___]Fr RIG as described.\nPost-sedation observations as per protocol.\nNil by mouth for [_] hours, then commence feeding regimen as per dietetics/local protocol.\nRecommend regular simple analgesic for at least 4 days. \nObserve for peritonism, bleeding or tube displacement.\n\nN. McKay Parry - IR Fellow", "Procedures/Enteral_Access/34_RIG_exchange.md": "RIG Exchange\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic guidance.\nExisting gastrostomy tube identified and contrast injected confirming intragastric position.\nTube exchanged over wire for a new [___]Fr gastrostomy tube, secured with an internal retention [balloon]. \nBalloon filled with [_]ml distilled water.\nContrast injected confirming satisfactory intragastric position.\nTube secured to skin with external fixation device.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nFluoroscopically guided exchange of the gastrostomy tube for a [___]Fr tube as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Joint_Nerve_Injections/07_CT_Joint_Injection.md": "CT Joint Injection\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nTotal 1% lignocaine to skin and soft tissue overlying the LEFT/RIGHT [].\n22/25g needle advanced into joint, position confirmed with 2ml contrast.\nDexamethasone (8mg/2ml)/Triamcinolone []mg/1ml and []ml 0.5% bupivacaine injected. \nPatient tolerated procedure well.\nNo periprocedural complication.\n\nComment:\nCT guided steroid injection into the LEFT/RIGHT [] performed.\n\nN. McKay Parry - IR Fellow", "Procedures/Joint_Nerve_Injections/08_CT_Genicular_Block.md": "CT Genicular Block\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nExpected location of the superolateral, superomedial, inferomedial genicular nerves identified.\nTotal 3ml 1% lignocaine to skin and soft tissue overlying each nerve.\n25g needle advanced adjacent to the nerve and 2ml 0.5% marcain injected.\nPatient tolerated procedure well, reports reduction in general pain. \nNo periprocedural complications.\n\nComment:\nDiagnostic block of RIGHT/LEFT genicular nerves performed as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Joint_Nerve_Injections/09_CT_Genicular_Ablation.md": "CT Genicular Ablation\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nLEFT/RIGHT superolateral, superomedial, inferomedial genicular nerves identified.\nTotal 3ml 1% lignocaine to skin and soft tissue overlying each nerve.\nRF electrode advanced adjacent to each nerve. Sensory and motor testing performed.\n6ml mixture of dexamethasone (8mg/2ml) and 4ml 0.5% bupivacaine injected prior to ablation.\nAblation performed at 80 degrees for 90 seconds. \nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nRF ablation of the RIGHT/LEFT genicular nerve performed without immediate complication.\n\nN. McKay Parry - IR Fellow", "Procedures/Joint_Nerve_Injections/10_CT_Shoulder_Block.md": "CT Shoulder Block\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nExpected location of the suprascapular, axillary, and lateral pectoral nerves identified.\nTotal 3ml 1% lignocaine to skin and soft tissue overlying each nerve.\n25g needle advanced adjacent to the nerve and 2ml 0.5% marcain injected.\nPatient tolerated procedure well, reports reduction in general pain.\nNo periprocedural complications.\n\nComment:\nDiagnostic block of RIGHT/LEFT shoulder nerves performed as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Joint_Nerve_Injections/11_CT_Shoulder_Ablation.md": "CT Shoulder Ablation\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nLEFT/RIGHT suprascapular, axillary, and lateral pectoral nerves identified.\nTotal 3ml 1% lignocaine to skin and soft tissue overlying each nerve.\nRF electrode advanced adjacent to each nerve. Sensory and motor testing performed.\nMixture of dexamethasone (8mg/2ml) and 4ml 0.5% bupivacaine distributed equally to each nerve prior to ablation.\nAblation performed at 80 degrees for 90 seconds.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nRF ablation of the RIGHT/LEFT shoulder joint supply as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Joint_Nerve_Injections/12_US_Steroid_Injection.md": "US Steroid Injection\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent. Sterile technique throughout.\nPerformed under US guidance.\nTotal 1% lignocaine to skin and soft tissue overlying the LEFT/RIGHT [_].\n22/25g needle advanced into [_]\n[_]ml Dexamethasone (8mg/2ml)/Triamcinolone []mg/1ml and []ml 0.5% bupivacaine injected. \nPatient tolerated procedure well.\nNo periprocedural complication.\n\nComment:\nUS guided steroid injection as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Nephrostomy/31_Nephrostomy_insertion.md": "Nephrostomy Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US and fluoroscopic guidance.\nPatient positioned prone/prone oblique.\nPosterior calyx of the LEFT/RIGHT kidney identified under US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\nMicropuncture using Neff set. \nUpsized to [_]Fr sheath over [_] wire. \n[___]Fr pigtail nephrostomy catheter inserted and locked within the collecting system.\nContrast injected confirming satisfactory catheter position (nephrostogram).\nCatheter secured to skin with 2-0 silk suture, dressings and connected to a drainage bag.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\n[___]Fr nephrostomy catheter into the LEFT/RIGHT kidney as described.\n\nPost-Procedure:\nPost-sedation observations as per protocol. \nCan return to ward. Can eat and drink.\nMonitor for signs of bleeding. \n\nN. McKay Parry - IR Fellow", "Procedures/Nephrostomy/32_Nephrostomy_exchange.md": "Nephrostomy Exchange\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic guidance.\nExisting LEFT/RIGHT nephrostomy catheter accessed and contrast injected confirming position within the collecting system.\nCatheter exchanged over amplatz wire for a new [___]Fr pigtail nephrostomy catheter, locked within the collecting system.\nContrast injected confirming satisfactory catheter position (nephrostogram).\nCatheter secured to skin via 2-0 silk suture and connected to drainage bag.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nLEFT/RIGHT nephrostomy catheter exchange as described.\n\nPost-Procedure:\nTo ward/discharge. \n\nN. McKay Parry - IR Fellow", "Procedures/Spinal_Injections/01_CT_Epidural.md": "CT Epidural\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nTotal 1% lignocaine to skin and soft tissue overlying the LEFT/RIGHT [] level. \n22g spinal needle advanced into the epidural space, position confirmed with 3ml injection of air.\n10ml mixture of 2ml (8mg) dexamethasone, 2ml lignocaine 1% and 6 ml normal saline instilled.\nPatient tolerated procedure well. \nNo periprocedural complication. \n\nComment:\nCT-guided epidural as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Spinal_Injections/02_CT_Facet_Cervical.md": "CT Facet Cervical\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance with a [posterior/anterolateral] approach.\nTotal Xml 1% lignocaine to skin and soft tissue overlying the LEFT/RIGHT [ ] cervical facet.\n22g needle advanced into the joint space.\nTotal 1ml of 50:50 dexamethasone (4mg) and lignocaine 1% injected. \nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nCT-guided cervical facet joint injection as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Spinal_Injections/03_CT_Facet_LS.md": "CT Facet LS\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nTotal 1% lignocaine to skin and soft tissue overlying the LEFT/RIGHT [ ] facet. \n22g spinal needle advanced into each joint space. \nTotal volume 1ml of 50:50 dexamethasone (8mg/2ml) and 0.5% bupivacaine injected. \nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nCT-guided lumbosacral facet joint injection as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Spinal_Injections/04_CT_MedialBranchBlock.md": "CT Medial Branch Block\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nExpected location of the medial branches of the dorsal rami at the [] levels identified.\nTotal 3ml 1% lignocaine to skin and soft tissue overlying each level.\n25g needle advanced adjacent to each target medial branch and 0.5ml 0.5% marcain injected.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nDiagnostic medial branch block of RIGHT/LEFT [] facet joints performed as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Spinal_Injections/05_CT_Nerve_Root_cervical.md": "CT Cervical Nerve Root Block\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nExpected location of the RIGHT/LEFT [C_] nerve root within the neural foramen identified.\nTotal 2ml 1% lignocaine to skin and soft tissue overlying the entry site.\n25g needle advanced adjacent to the target nerve root. \nContrast to confirm extravascular positioning.\n[]ml 1% lignocaine, 1ml (4mg) dexamethasone injected.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nCervical nerve root block of the RIGHT/LEFT [C_] nerve root performed as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Spinal_Injections/06_CT_Nerve_Root_LS.md": "CT Lumbosacral Nerve Root Block\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under CT guidance.\nRIGHT/LEFT [] nerve root within the neural foramen identified.\nTotal 2ml 1% lignocaine to skin and soft tissue overlying the entry site.\n22g spinal needle advanced adjacent to the target nerve root. \n[]ml 1% lignocaine, 1ml (4mg) dexamethasone injected.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nComment:\nCT-guided nerve root block injection as described.\n\nN. McKay Parry - IR Fellow", "Procedures/Vascular_Access/24_Femoral_Puncture.md": "Femoral Arterial Access\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\n\nLEFT/RIGHT common femoral artery identified and punctured under direct US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying entry site.\n[_]Fr femoral sheath inserted, heparin [_]units administered via the sheath.\n\n\nSheath removed and haemostasis achieved with manual pressure/closure device [___].\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nFemoral arterial access via the LEFT/RIGHT common femoral artery as described.\n\nPost-Procedure:\nBed rest for [_] hours, leg straight.\nRegular observation of puncture site for bleeding or haematoma.\nMonitor distal limb perfusion, pulses and sensation.\nMobilise after [_] hours if closure device/manual haemostasis satisfactory.\n\nN. McKay Parry - IR Fellow", "Procedures/Vascular_Access/25_Radial_Puncture.md": "Radial Arterial Access\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic/US guidance.\nModified Allen's/Barbeau test confirmed adequate palmar collateral circulation.\nLEFT/RIGHT radial artery identified and punctured under direct US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\n[_]Fr radial sheath inserted, spasmolytic cocktail (5 mg verapamil/100 mcg GTN) and heparin [5000]units administered via the sheath.\n\n\nSheath removed and haemostasis achieved with a radial compression band.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nRadial arterial access via the LEFT/RIGHT radial artery as described.\n\nPost-Procedure:\nRadial band deflated in a stepwise fashion as per protocol.\nMonitor hand perfusion, colour and capillary refill.\nObserve wrist puncture site for bleeding or haematoma.\nEncourage hand movement, avoid heavy lifting with the affected arm for [_] hours.\n\nN. McKay Parry - IR Fellow", "Procedures/Vascular_Intervention/35_IVC_filter_placement.md": "IVC Filter Placement\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US and fluoroscopic guidance.\nRIGHT/LEFT IJV/common femoral approach.\nTotal [___]ml 1% lignocaine to skin and soft tissue.\n18G needle puncture under US guidance, wire exchange and [_]Fr sheath.\n[4Fr]Pigtail catheter advanced into IVC over stiff angle glide wire. \nIVC venogram performed confirming patency, appropriate caval diameter, and level of the renal veins.\n[COOK/DENALI] IVC filter loaded and advanced via the [7]Fr delivery sheath under fluoroscopic guidance.\nFilter deployed immediately below the renal veins. Position confirmed on IVC venogram.\n\nPost-deployment fluoroscopic image confirms satisfactory filter position and configuration.\nSheath removed, haemostasis achieved with manual compression.\nPatient tolerated procedure well. No periprocedural complication.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nIVC filter inserted as described.\n[_] Patient details added to IVC register and retrieval booked for 3 months' time (which can be delayed as required).\n\nPost-Procedure:\nBed rest for [_] hours if femoral approach used.\nPost-sedation observations. \nObserve puncture site for bleeding or haematoma.\n\nN. McKay Parry - IR Fellow", "Procedures/Vascular_Intervention/36_IVC_filter_removal.md": "IVC Filter Removal\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under fluoroscopic guidance.\nLEFT/RIGHT IJV/common femoral vein identified. \nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site prior to puncture with 18G needle.\n[5fr] sheath inserted. Cavogram performed with pigtail catheter, no clot burden.\nSheath upsized to [_]. Filter apex snared and retrieved into the sheath under fluoroscopic guidance.\nCompletion venogram performed.\nSheath removed and haemostasis achieved with manual pressure/closure device.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nTechnically successful IVC filter removal.\n\nPost-Procedure:\nPost-sedation obs as per protocol. \nCan discharge if well. \nMonitor puncture site for swelling/bleeding.\n\nN. McKay Parry - IR Fellow", "Procedures/Venous_Access_Lines/26_PICC_insertion.md": "PICC Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US guidance.\nLEFT/RIGHT basilic vein identified and punctured under direct US guidance.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the entry site.\nMicropuncture wire, dilation, sheath inserted.\n[___]Fr single/double lumen PICC inserted over wire.\nCatheter tip position confirmed at the cavoatrial junction. Flushing and aspirating freely.\nSecured with statlock and dressing applied.\nPatient tolerated procedure well. No periprocedural complications.\n\nComment:\n[___]Fr PICC via the LEFT/RIGHT basilic vein as described.\nOkay for immediate use.\n\nN. McKay Parry - IR Fellow", "Procedures/Venous_Access_Lines/27_Port_insertion.md": "Port Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US and fluoroscopic guidance.\nLEFT/RIGHT internal jugular vein identified as appropriate for use. \nTotal [_]ml 1% lignocaine to skin and soft tissue overlying IJV.\nTotal [_]ml 1% lignocaine with adrenaline to soft tissues of the chest wall. \nIJV accessed with 18G needle, guidewire advanced into the IVC.\nPort-a-cath pocket created and catheter tunneled.\n[___]Fr port catheter inserted over guidewire, tip positioned at the cavoatrial junction.\nPort secured in pocket with [_]x 3-0 prolene sutures. \nPort accessed - aspirating and flowing freely. Flushed with saline.\nPocket closed with 3-0 vicryl deep interrupted and running superficial sutures.\nPatient tolerated procedure well. No periprocedural complication.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\n[___]Fr port insertion via the LEFT/RIGHT IJV as described.\n\nPost-Procedure:\nPost-sedation observations as per protocol.\nCan discharge/return to ward if nil concerns. \nPort ready for use.\n\nN. McKay Parry - IR Fellow", "Procedures/Venous_Access_Lines/28_Port_removal.md": "Port Removal\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying the port-a-cath pocket.\nIncision made over the previous scar and the port chamber dissected free from surrounding fibrous tissue. \n[_] x sutures removed in full. Catheter and hub removed.\nPocket closed with 3-0 vicryl deep interrupted and running superficial sutures.\nDressings applied.\nPatient tolerated procedure well. No periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nPost-Procedure:\nPost-sedation observations as per protocol. \nCan discharge if well, no review required.\nSutures are absorbable. \nObserve for signs of bleeding or infection.\n\nN. McKay Parry - IR Fellow", "Procedures/Venous_Access_Lines/29_Hickman_insertion.md": "Hickman Line Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US and fluoroscopic guidance.\nLEFT/RIGHT IJV appropriate for use.\nTotal [_]ml 1% lignocaine to skin and soft tissue overlying entry and exit sites.\n18G needle advanced into IJV, wire exchange. \n[___]Fr single/double lumen Hickman catheter tunneled. \nCatheter inserted over wire, tip positioned at the cavoatrial junction.\nFree flow and aspiration confirmed from all lumens.\n[_] ml heparin lock each lumen.\nCatheter secured with 2-0 silk suture and dressings applied.\nPatient tolerated procedure well.\nNo periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nLEFT/RIGHT IJV Hickman catheter inserted as described.\nAppropriate for immediate use.\n\nN. McKay Parry - IR Fellow", "Procedures/Venous_Access_Lines/30_Vascath_insertion.md": "Vascath Insertion\n\nClinical:\n\n\nProcedure:\nWritten and verbal consent.\nStandard operating sterility adhered to.\nPerformed under US and fluoroscopic guidance.\nLEFT/RIGHT internal jugular vein identified as appropriate for use. \nTotal [_]ml 1% lignocaine to skin and soft tissue overlying IJV and anterior chest wall.\nTotal [_]ml 1% lignocaine with adrenaline to soft tissues of the chest wall. \nIJV accessed with micropuncture kit and 5Fr sheath inserted. Sheath exchanged for J-wire.\nIncision of anterior chest wall, catheter tunneled to entry site.\nProgressive dilation of entry site up to supplied [_]Fr peel-away sheath. \n[14.5]Fr [x]cm ([x-5]cm to cuff) Vascath inserted with tip in the proximal right atrium.\nBoth lumens flushed and aspirated freely. []ml heparin lock. \nCatheter secured to skin with 2-0 silk suture and dressings applied.\nPatient tolerated procedure well. No periprocedural complications.\n\nAnaesthetic:\nMidazolam [_]mg IV.\nFentanyl [_]mcg IV.\n\nComment:\nLEFT/RIGHT IJV [14.5]Fr vascath inserted as described. Heparin locked. Ready for immediate use.\n\nPost-Procedure:\nPost-sedation observations as per protocol. \nMonitor for bleeding at incision sites. \nNotify concerns.\nLine ready for immediate use.\n\nN. McKay Parry - IR Fellow", "Ultrasound/Abdominal/01_Abdomen_Complete.md": "Clinical History:\n\n\nTechnique:\nAbdominal ultrasound.\n\nComparison:\n\n\nFindings:\nLiver: Normal echotexture. No focal hepatic lesion. No intrahepatic biliary dilatation. Portal and hepatic veins are patent with normal direction of flow.\nGallbladder: Normal wall thickness. No cholelithiasis or pericholecystic fluid. CBD of normal calibre.\nPancreas: Visualised portions unremarkable / obscured by bowel gas.\nSpleen: Normal size (< 13 cm), homogeneous echotexture.\nRight kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nLeft kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nAorta: Normal calibre. \nFree fluid: No free fluid.\n\nImpression:\nNormal complete abdominal ultrasound.\n\nN. McKay Parry - IR Fellow", "Ultrasound/Abdominal/02_Fatty_Liver_Screening.md": "Ultrasound Liver Screening\n\nClinical History:\n\nTechnique:\nGreyscale ultrasound of the liver with assessment of echogenicity relative to the right renal cortex and diaphragm, and posterior beam attenuation.\n\nComparison:\n\nFindings:\nLiver: Diffusely increased echotexture (mild/moderate/severe). Smooth capsular margin. No focal hepatic lesion. No intrahepatic biliary dilatation. Portal and hepatic veins are patent with normal direction of flow. No ascites.\nGallbladder: Normal wall thickness. No cholelithiasis or pericholecystic fluid. CBD of normal calibre.\nPancreas: Visualised portions unremarkable / obscured by bowel gas.\nSpleen: Normal size (< 13 cm), homogeneous echotexture.\nRight kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nLeft kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nAorta: Normal calibre. \n\nImpression:\nDiffuse hepatic steatosis, [mild/moderate/severe] grade, by ultrasound.\nNo focal hepatic lesion.\n\nN. McKay Parry - IR Fellow\n", "Ultrasound/Abdominal/03_Cirrhotic_Liver_Screening.md": "Clinical History:\n\n\nTechnique:\nAbdominal ultrasound.\n\nComparison:\n\n\nFindings:\nLiver: Diffusely increased echotexture (mild/moderate/severe). Nodular capsular margin. No suspicious focal hepatic lesion. No intrahepatic biliary dilatation. Portal and hepatic veins are patent with normal direction of flow. No ascites.\nSpleen: Normal size (< 13 cm), homogeneous echotexture.\nGallbladder: Normal wall thickness. No cholelithiasis or pericholecystic fluid. CBD of normal calibre.\nPancreas: Visualised portions unremarkable / obscured by bowel gas.\nRight kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nLeft kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nAorta: Normal calibre. \n\nImpression:\nCirrhosis without/and portal hypertension. \nNo suspicious hepatic lesion. No portal vein thrombosis. No ascites.\n\nN. McKay Parry - IR Fellow", "Ultrasound/Abdominal/04_Renal.md": "Clinical History\n\n\nTechnique:\nGrayscale ultrasound of both kidneys and bladder, with post-void residual if applicable.\n\nComparison:\n\n\nFindings:\nRight kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nLeft kidney: Good corticomedullary differentiation. No hydronephrosis. No suspicious mass lesion.\nBladder: Normal wall thickness. No masses or calculi. Post-void residual: ___ mL.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow.", "Ultrasound/Abdominal/05_Aorta_AAA.md": "Clinical History:\n\n\nTechnique:\nAbdominal aorta ultrasound.\n\nComparison:\n\n\nFindings:\nProximal aorta: ___ cm AP\nMid aorta: ___ cm AP\nDistal aorta: ___ cm AP\nCommon iliac arteries: Normal calibre bilaterally.\nMural thrombus: None.\n\nImpression:\nNo abdominal aortic aneurysm. Maximum aortic diameter ___ cm.\n\nN. McKay Parry - IR Fellow", "Ultrasound/O&G/09_Pelvis_Female_General.md": "Clinical History:\n\n\nTechnique:\nTransabdominal pelvic ultrasound followed by transvaginal ultrasound following informed consent.\n\nComparison:\n\n\nFindings:\nAnteverted uterus measuring  mm ( cc). Unremarkable myometrium. No fibroid. Endometrial thickness mm. No pelvic free fluid. \n\nRight ovary measures mm ( cc). Physiological follicles and normal vascularity. Right adnexa is unremarkable.\n\nLeft ovary measures mm ( cc). Physiological follicles and normal vascularity. Left adnexa is unremarkable.\n\nImpression\n\n\nN. McKay Parry - IR Fellow", "Ultrasound/O&G/10_First_Trimester.md": "Clinical History:\n\n\nTechnique:\nTransabdominal \u00b1 transvaginal ultrasound.\n\nComparison:\n\n\nFindings:\n\nGestational sac: Intrauterine, located ___. Mean sac diameter ___ mm.\nYolk sac: Present, normal appearance.\nEmbryo/fetal pole: Present. Crown-rump length ___ mm, corresponding to ___ weeks ___ days.\nCardiac activity: Present, fetal heart rate ___ bpm.\n\nRight ovary measures mm ( cc). Physiological follicles and normal vascularity. Right adnexa is unremarkable.\nLeft ovary measures mm ( cc). Physiological follicles and normal vascularity. Left adnexa is unremarkable.\n\nImpression:\nSingle live intrauterine pregnancy at ___ weeks ___ days by CRL.\n\nN. McKay Parry - IR Fellow\n\n\n", "Ultrasound/O&G/Second_trimester.md": "Clinical History:\n\n\nTechnique:\nTransabdominal, transvaginal pelvic ultrasound.\n\nComparison:\n\n\nFindings:\n\n\n\nImpression:\n\n\nN. McKay Parry - IR Fellow\n\n\n", "Ultrasound/O&G/Third_trimester.md": "Clinical History:\n\n\nTechnique:\n\n\nComparison:\n\n\nFindings:\n\nImpression:\n\n\nN. McKay Parry - IR Fellow\n\n\n", "Ultrasound/Other/11_Thyroid.md": "Clinical History:\n\n\nTechnique:\nThyroid ultrasound\n\nComparison:\n\n\nFindings:\nLeft and right hemithyroid are of normal echotexture and vascularity. No retrosternal extension. \nIsthmus normal thickness. No thyroid nodule. No cervical lymphadenopathy.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow\n", "Ultrasound/Other/12_Scrotum_Testes.md": "Clinical History:\n\n\nTechnique:\nBilateral testes ultrasound.\n\nComparison:\n\n\nFindings:\nRight testis is of normal size and echotexture. Normal vascularity at time of scanning. No focal lesion. Normal appearance of the right epididymis. No right-sided hydrocele, varicocele, or other mass. Scrotal wall of normal thickness.\n\nLeft testis is of normal size and echotexture. Normal vascularity at time of scanning. No focal lesion. Normal appearance of the left epididymis. No left-sided hydrocele, varicocele, or other mass. Scrotal wall of normal thickness.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow", "Ultrasound/Other/13_Soft_Tissue_Mass.md": "Clinical History\n\n\nTechnique\nTargeted study of \n\nComparison\n\n\nFindings\nLocation: ___\nSize: ___ x ___ x ___ cm\nComposition: Cystic / solid / mixed.\nEchogenicity: ___\nMargins: Well-defined / ill-defined.\nVascularity: None / peripheral / internal.\nRelationship to adjacent structures: No/yes invasion of fascial planes, vessels, or nerves.\nCompressibility: Compressible / non-compressible.\n\nImpression\nSoft tissue mass as described, favour benign (e.g., lipoma, sebaceous cyst, ganglion) / indeterminate \u2014 recommend further characterisation with MRI or biopsy if clinically indicated.\n\nN. McKay Parry - IR Fellow\n\nChecklist Before Signing\n- [ ] Cystic vs solid vs mixed\n- [ ] Margins and vascularity\n- [ ] Features concerning for malignancy (irregular margin, heterogeneity, increased/disorganised vascularity, size > 5 cm, deep location)\n- [ ] Relationship to adjacent neurovascular structures\n- [ ] Recommendation for further imaging or biopsy if indeterminate\n", "Ultrasound/Other/14_Hernia.md": "Clinical History\n\n\nTechnique:\nBilateral inguinal/femoral space ultrasound.\n\nComparison:\n\nFindings:\nLeft:\nNo inguinal or femoral hernia.\n\nRight:\nNo inguinal or femoral hernia.\n\nImpression:\n\n\nN. McKay Parry - IR Fellow.\n\n\nChecklist Before Signing\nDefect size: ___ mm.\nContents: Fat / bowel loop / other.\nReducibility: Reduces at rest / reduces with Valsalva / non-reducible.\nBowel viability (if bowel-containing): Normal peristalsis, no wall thickening, no free fluid.\n", "Ultrasound/Transplant/06_Renal_Transplant.md": "Clinical History:\n\n\nTechnique:\nRenal transplant ultrasound.\n\nComparison:\n\n\nFindings:\nTransplant kidney within the RIGHT/LEFT iliac fossa with bipolar length measuring X cm. Appropriate corticomedullary differentiation.\nNo hydronephrosis. No focal renal lesion. No perinephric fluid collection. Renal vein is patent. \nMain renal artery is patent. PSV X cm/s. No tardus parvus waveform at the anastomosis or intrarenal arteries.\nIntrarenal resistive index X (normal 0.6 - 0.7).\n\n\nImpression\nNormal transplant kidney with patent vasculature. No hydronephrosis or perinephric collection.\n\nN. McKay Parry - IR Fellow.", "Ultrasound/Transplant/07_Hepatic_Transplant.md": "Clinical History:\n\n\nTechnique:\nLiver transplant ultrasound.\n\nComparison:\n\n\nFindings\nLiver parenchyma: Normal echotexture. No focal lesion.\nHepatic artery: Patent at the anastomosis and intrahepatic branches. Resistive index ___ (normal > 0.5). No tardus parvus waveform.\nPortal vein: Patent at the anastomosis. Velocity ___ cm/s, antegrade flow.\nHepatic veins / IVC: Patent, normal waveform.\nBiliary tree: No intra- or extrahepatic ductal dilatation. Anastomosis unremarkable.\nPerihepatic space: No fluid collection. No ascites.\n\nImpression\nNormal post-transplant liver ultrasound. Patent hepatic vasculature, no biliary dilatation or perihepatic collection.\n\nN. McKay Parry - IR Fellow.", "Ultrasound/Transplant/08_TIPS_Surveillance.md": "Clinical History:\n\n\nTechnique:\nTIPS surveillance ultrasound.\n\nComparison:\n\n\nFindings:\nTIPS is patent, with normal direction of flow. No thrombosis. Main and intrahepatic portal veins are patent with flow towards the shunt.\nHepatic veins are patent.\nShunt velocity \u2014 proximal (hepatic vein end): ___ cm/s\nShunt velocity \u2014 mid: ___ cm/s\nShunt velocity \u2014 distal (portal vein end): ___ cm/s\n\nImpression\nPatent TIPS with velocities within normal range. No sonographic evidence of shunt stenosis or occlusion.\n\nN. McKay Parry - IR Fellow.\n\nChecklist Before Signing\n- [ ] Velocity recorded at all 3 shunt segments\n- [ ] Focal velocity jet (> institutional threshold) suggesting stenosis\n- [ ] Diffusely low velocity or velocity change > 50 cm/s from baseline\n- [ ] Flow direction in main and intrahepatic portal veins (reversal suggests dysfunction)\n- [ ] Interval change in ascites/splenomegaly since prior study\n- [ ] Comparison with baseline/prior post-TIPS study\n", "Ultrasound/Vascular/15_Carotid_Duplex.md": "Ultrasound Carotid Duplex (Basic)\n\nPatient:\nDOB:\nMRN:\nDate of Study:\nReferring Physician:\n\nTechnique\nCarotid duplex ultrasound.\n\nComparison:\n\n\nFindings\n| Vessel | PSV (cm/s) | Plaque | ICA/CCA ratio |\n|---|---|---|---|\n| Right CCA | | | |\n| Right ICA | | | |\n| Right ECA | | | |\n| Left CCA | | | |\n| Left ICA | | | |\n| Left ECA | | | |\n\nVertebral arteries: Antegrade flow bilaterally.\n\nImpression\nRight ICA stenosis: none / < 50% / 50\u201369% / 70\u201399% / occluded.\nLeft ICA stenosis: none / < 50% / 50\u201369% / 70\u201399% / occluded.\n\nChecklist Before Signing\n- [ ] PSV recorded each vessel\n- [ ] ICA/CCA ratio calculated\n- [ ] Stenosis category stated per institutional criteria (NASCET-based)\n- [ ] Vertebral flow direction (antegrade/retrograde)\n- [ ] Plaque characteristics if relevant to management\n", "Ultrasound/Vascular/16_DVT_Lower_limb.md": "Clinical History:\nQuery DVT.\n\nTechnique:\nLEFT/RIGHT lower limb venous doppler ultrasound.\n\nComparison:\nNo relevant priors.\n\nFindings:\nThe LEFT/RIGHT common femoral, deep femoral, femoral, popliteal, posterior tibial, and peroneal veins are patent with normal flow/compression/augmentation.\n\nImpression\nNo DVT.\n\nN. McKay Parry - IR Fellow", "Ultrasound/Vascular/17_DVT_Upper_limb.md": "Clinical History:\nQuery DVT.\n\nTechnique:\nLEFT/RIGHT upper limb venous doppler ultrasound.\n\nComparison:\nNo relevant priors.\n\nFindings:\nThe LEFT/RIGHT subclavian, axillary, brachial, and superficial veins (basilic/cephalic) are patent with normal flow/compression/augmentation.\n\nImpression\nNo DVT.\n\nN. McKay Parry - IR Fellow", "Ultrasound/Vascular/18_Renal_Artery_Duplex.md": "Clinical: \n\n\nTechnique:\nBilateral renal artery doppler ultrasound.\n\nComparison:\n\n\nFindings\nAorta: \nPSV cm/s: (at level of renal arteries)\n\nRight Kidney:\nBipolar length X cm. Good corticomedullary differentiation. No suspicious mass lesion. No hydronephrosis. No perinephric collection.\nMain renal artery PSV (cm/s) - Proximal: X Distal: X. \nRenal aortic ratio: X (normal < 3.5).\nLow resistance intrarenal waveform.   \nResistive index (RI): X (normal 0.5-0.7).\n\nLeft Kidney:\nBipolar length X cm. Good corticomedullary differentiation. No suspicious mass lesion. No hydronephrosis. No perinephric collection.\nMain renal artery PSV (cm/s) - Proximal: X Distal: X. \nRenal aortic ratio: X (normal < 3.5).\nLow resistance intrarenal waveform.   \nResistive index (RI): X (normal 0.5-0.7).\n\nImpression\nNo sonographic features of renal artery stenosis.\n\n", "Ultrasound/Vascular/19_Dialysis_Fistula_Graft_Duplex.md": "Clinical: \n\n\nTechnique:\nAV fistula ultrasound.\n\nComparison:\n\n\nFindings\nInflow artery: Patent, normal waveform.\nAnastomosis: Patent, PSV ___ cm/s.\nBody of fistula/graft: Patent, PSV ___ cm/s. Volume flow ___ mL/min (if measured).\nOutflow vein: Patent, no stenosis.\nStenosis / thrombus: None identified.\n\nInflow artery: PSV [__] cm/s. No significant stenosis (normal <150% velocity step-up).\n\nAnastomosis: Patent. Diameter measuring [] mm. Peak systolic velocity [__] cm/s.\n\nVolume flow: [__] mL/min (adequate \u2265500-600 mL/min; <400-500 mL/min suggests dysfunction/stenosis risk).\n\nOutflow vein: Patent with normal calibre and compressibility. Peak systolic velocity [__] cm/s. No stenosis (velocity ratio at any focal narrowing <2:1-3:1 compared to adjacent normal segment).\n\nNo thrombus, wall thickening, or perigraft fluid collection.\n\nImpression\n\n\nN. McKay Parry - IR Fellow.\n", "XR/01_XR_Chest.md": "Chest XR\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nCardiomediastinal contours within normal limits. \nLungs are clear, no consolidation, pneumothorax or pleural effusion. \nNo subdiaphragmatic free air. No suspicious bony abnormality.\n\nN. McKay Parry - IR Fellow\n", "XR/02_XR_Abdomen.md": "Abdomen XR\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nBowel gas pattern is unremarkable. No free intraperitoneal air. \nOsseous structures and soft tissues are unremarkable.\n\nN. McKay Parry - IR Fellow\n", "XR/03_XR_Spine_Cervical.md": "XR Spine \u2014 Cervical\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNo prevertebral soft tissue thickening.\nVertebral body heights and alignment are maintained. \nNo fracture or destructive osseous lesion.\n\nN. McKay Parry - IR Fellow\n", "XR/04_XR_Spine_Thoracic.md": "XR Spine \u2014 Thoracic\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nVertebral body heights and alignment are maintained. \nNo fracture or destructive osseous lesion. \nDisc spaces are preserved. Paraspinal soft tissues are unremarkable.\n\nN. McKay Parry - IR Fellow\n", "XR/05_XR_Spine_Lumbar.md": "XR Spine \u2014 Lumbar\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nVertebral body heights and alignment are maintained. \nNo fracture or destructive osseous lesion. Disc spaces are preserved. Pedicles and posterior elements are intact. \nParaspinal soft tissues are unremarkable.\n\nN. McKay Parry - IR Fellow\n", "XR/06_XR_Pelvis.md": "XR Pelvis\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNo femoral fracture. Pelvis is intact. No pubic symphysis diastasis or discernible SIJ widening. \nSoft tissues are unremarkable. Bowel gas pattern within normal limits.\n\nN. McKay Parry - IR Fellow\n", "XR/07_XR_Shoulder.md": "XR Shoulder\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNo humeral fracture or dislocation. \nAcromioclavicular joint is unremarkable. \nVisualised ribs are intact. Visualised lungs are clear.\n\nN. McKay Parry - IR Fellow\n", "XR/08_XR_Elbow.md": "XR Elbow\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNo fracture or dislocation. Normal alignment. No joint effusion.\n\nN. McKay Parry - IR Fellow\n", "XR/09_XR_Wrist.md": "XR Wrist\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nCarpal alignment is normal. No fracture or dislocation. Normal alignment.\n\nN. McKay Parry - IR Fellow\n", "XR/10_XR_Hand.md": "XR Hand\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNo fracture or dislocation. Normal joint alignment.\n\nN. McKay Parry - IR Fellow\n", "XR/11_XR_Knee.md": "XR Knee\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNormal joint alignment. No fracture or dislocation. No joint effusion.\n\nN. McKay Parry - IR Fellow\n", "XR/12_XR_Ankle.md": "XR Ankle\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNo widening of the ankle mortise. No fracture or dislocation. No joint effusion. Soft tissues are unremarkable.\n\nN. McKay Parry - IR Fellow\n", "XR/13_XR_Foot.md": "XR Foot\n\nClinical:\n\n\nComparison:\n\n\nFindings:\nNormal joint alignment. No widening of the Lisfranc interval. No fracture or dislocation. Joint spaces are preserved.\n\nN. McKay Parry - IR Fellow\n\n"}};
+
+const TEMPLATES_PREFIX = "templates/";
+const EXPANDED_KEY = "templatesApp.expanded";
+
+const CONFIG = DATA.config || { pinned: [], columns: [], categoryColors: {} };
+let FLAT = [];
+let TREE_BY_TOP = {};
+let expandedSet = new Set();
+
+function humanize(name) {
+  const parts = name.split("_");
+  if (parts.length > 1 && /^\d+$/.test(parts[0])) parts.shift();
+  return parts.join(" ").replace(/\.md$/i, "");
+}
+
+function loadExpanded() {
+  try {
+    const raw = localStorage.getItem(EXPANDED_KEY);
+    if (raw) expandedSet = new Set(JSON.parse(raw));
+  } catch (e) { /* ignore */ }
+}
+function saveExpanded() {
+  try { localStorage.setItem(EXPANDED_KEY, JSON.stringify([...expandedSet])); } catch (e) { /* ignore */ }
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+function setLastCopied(label, text) {
+  const nameEl = document.getElementById("lastCopiedValue");
+  if (nameEl) nameEl.textContent = label;
+  const textEl = document.getElementById("lastCopiedText");
+  if (textEl) textEl.textContent = text;
+}
+
+async function copyTemplate(path, label) {
+  try {
+    const text = DATA.files[path];
+    if (text === undefined) throw new Error("not found");
+    await navigator.clipboard.writeText(text);
+    showToast(`Copied: ${label}`);
+    setLastCopied(label, text);
+    collapseAll();
+  } catch (e) {
+    showToast(`Couldn't copy ${label}`);
+  }
+}
+
+function collapseAll() {
+  expandedSet.clear();
+  saveExpanded();
+  renderColumns();
+}
+
+function catClass(top) {
+  const color = CONFIG.categoryColors[top] || "gray";
+  return `cat-${color}`;
+}
+
+function buildTree(paths) {
+  const root = {};
+  for (const rel of paths) {
+    const segments = rel.split("/");
+    const fileName = segments[segments.length - 1];
+
+    let node = root;
+    let pathSoFar = "";
+    for (let i = 0; i < segments.length - 1; i++) {
+      const seg = segments[i];
+      pathSoFar = pathSoFar ? `${pathSoFar}/${seg}` : seg;
+      node.children = node.children || {};
+      if (!node.children[seg]) {
+        node.children[seg] = { type: "folder", name: humanize(seg), path: pathSoFar, children: {} };
+      }
+      node = node.children[seg];
+    }
+    node.children = node.children || {};
+    node.children[fileName] = { type: "file", name: humanize(fileName), path: rel };
+  }
+  return root.children || {};
+}
+
+function childrenAsSortedArray(childrenObj) {
+  return Object.values(childrenObj).sort((a, b) => {
+    if (a.type !== b.type) return a.type === "folder" ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+function flattenFiles(node, top, out) {
+  if (node.type === "file") {
+    out.push({ name: node.name, path: node.path, category: top });
+    return;
+  }
+  const kids = node.children ? Object.values(node.children) : [];
+  for (const k of kids) flattenFiles(k, top, out);
+}
+
+function renderRow(node, top, depth) {
+  const row = document.createElement("div");
+  row.className = "row";
+
+  if (node.type === "folder") {
+    const isOpen = expandedSet.has(node.path);
+    row.innerHTML = `<span class="chev">&#9656;</span><span class="name">${node.name}</span>`;
+    if (isOpen) row.classList.add("expanded");
+
+    const childWrap = document.createElement("div");
+    childWrap.className = "children" + (isOpen ? " open" : "");
+    const kids = childrenAsSortedArray(node.children || {});
+    for (const kid of kids) {
+      childWrap.appendChild(renderRow(kid, top, depth + 1));
+    }
+
+    row.addEventListener("click", () => {
+      const nowOpen = childWrap.classList.toggle("open");
+      row.classList.toggle("expanded", nowOpen);
+      if (nowOpen) expandedSet.add(node.path); else expandedSet.delete(node.path);
+      saveExpanded();
+    });
+
+    const wrapper = document.createElement("div");
+    wrapper.appendChild(row);
+    wrapper.appendChild(childWrap);
+    return wrapper;
+  } else {
+    row.innerHTML = `
+      <span class="chev"></span>
+      <span class="badge ${catClass(top)}">${top}</span>
+      <span class="name">${node.name}</span>
+      <span class="copy-hint">click to copy</span>
+    `;
+    row.addEventListener("click", () => copyTemplate(node.path, node.name));
+    return row;
+  }
+}
+
+function renderBox(containerId, topNames) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = "";
+  for (const top of topNames) {
+    const node = TREE_BY_TOP[top];
+    if (!node) continue;
+    const header = document.createElement("div");
+    header.className = "row";
+    const isOpen = expandedSet.has(top);
+    if (isOpen) header.classList.add("expanded");
+    header.innerHTML = `<span class="chev">&#9656;</span><span class="badge ${catClass(top)}">${top}</span><span class="name" style="font-weight:500;">${node.name}</span>`;
+
+    const isTwoCol = (CONFIG.twoColumnFolders || []).includes(top);
+    const childWrap = document.createElement("div");
+    childWrap.className = "children" + (isTwoCol ? " two-col" : "") + (isOpen ? " open" : "");
+    const kids = childrenAsSortedArray(node.children || {});
+    for (const kid of kids) childWrap.appendChild(renderRow(kid, top, 1));
+
+    header.addEventListener("click", () => {
+      const nowOpen = childWrap.classList.toggle("open");
+      header.classList.toggle("expanded", nowOpen);
+      if (nowOpen) expandedSet.add(top); else expandedSet.delete(top);
+      saveExpanded();
+    });
+
+    el.appendChild(header);
+    el.appendChild(childWrap);
+  }
+}
+
+function renderPinned() {
+  const el = document.getElementById("pinnedRow");
+  el.innerHTML = "";
+  for (const p of (CONFIG.pinned || [])) {
+    const btn = document.createElement("div");
+    btn.className = "pinned-btn";
+    btn.textContent = p.label;
+    btn.addEventListener("click", () => copyTemplate(p.path, p.label));
+    el.appendChild(btn);
+  }
+}
+
+function renderColumns() {
+  for (const col of (CONFIG.columns || [])) {
+    const id = col.box === "left" ? "boxLeft" : col.box === "right" ? "boxRight" : "boxBottom";
+    renderBox(id, col.folders);
+  }
+}
+
+function runSearch(query) {
+  const resultsEl = document.getElementById("results");
+  const countEl = document.getElementById("resultsCount");
+  const columnsWrap = document.getElementById("columnsWrap");
+
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    resultsEl.classList.remove("show");
+    countEl.style.display = "none";
+    columnsWrap.classList.remove("hidden");
+    return;
+  }
+  columnsWrap.classList.add("hidden");
+  resultsEl.classList.add("show");
+  countEl.style.display = "flex";
+
+  const starts = [];
+  const contains = [];
+  for (const item of FLAT) {
+    const lower = item.name.toLowerCase();
+    if (lower.startsWith(q)) starts.push(item);
+    else if (lower.includes(q)) contains.push(item);
+  }
+  starts.sort((a, b) => a.name.localeCompare(b.name));
+  contains.sort((a, b) => a.name.localeCompare(b.name));
+  const matches = [...starts, ...contains].slice(0, 40);
+
+  resultsEl.innerHTML = "";
+  if (matches.length === 0) {
+    resultsEl.innerHTML = `<div class="empty">No templates match "${query}".</div>`;
+  } else {
+    for (const item of matches) {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `
+        <span class="chev"></span>
+        <span class="badge ${catClass(item.category)}">${item.category}</span>
+        <span class="name">${item.name}</span>
+        <span class="copy-hint">click to copy</span>
+      `;
+      row.addEventListener("click", () => copyTemplate(item.path, item.name));
+      resultsEl.appendChild(row);
+    }
+  }
+  countEl.innerHTML = `<span>${matches.length === 40 ? "40+" : matches.length} match${matches.length === 1 ? "" : "es"}</span><span>${FLAT.length} total</span>`;
+}
+
+function init() {
+  loadExpanded();
+  document.getElementById("search").focus();
+
+  const built = buildTree(Object.keys(DATA.files || {}));
+  TREE_BY_TOP = built;
+
+  FLAT = [];
+  for (const [top, node] of Object.entries(built)) {
+    flattenFiles(node, top, FLAT);
+  }
+
+  renderPinned();
+  renderColumns();
+}
+
+document.getElementById("search").addEventListener("input", (e) => runSearch(e.target.value));
+document.getElementById("clearBtn").addEventListener("click", () => {
+  const input = document.getElementById("search");
+  input.value = "";
+  runSearch("");
+  input.focus();
+});
+document.getElementById("search").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    const first = document.querySelector("#results .row");
+    if (first) first.click();
+  }
+  if (e.key === "Escape") {
+    document.getElementById("clearBtn").click();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

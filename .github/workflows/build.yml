@@ -1,0 +1,41 @@
+name: Build templates app
+
+# Rebuilds docs/index.html (the self-contained app) whenever templates or
+# config change, and commits the result back to the repo. This is a
+# safety net for edits made directly on GitHub's website - if you build
+# locally before pushing, this will usually find nothing to do.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "templates/**"
+      - "app/config.json"
+      - "build.py"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Build docs/index.html
+        run: python3 build.py
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          if git diff --cached --quiet; then
+            echo "No changes to docs/index.html"
+          else
+            git commit -m "Auto-build docs/index.html"
+            git push
+          fi

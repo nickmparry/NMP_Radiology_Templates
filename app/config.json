@@ -1,0 +1,23 @@
+{
+  "pinned": [
+    { "label": "Standard", "path": "Generic/Standard.md" },
+    { "label": "Basic", "path": "Generic/Basic.md" },
+    { "label": "XR Chest", "path": "XR/01_XR_Chest.md" },
+    { "label": "CT Head", "path": "CT/Neuro/01_CT_Head_NonContrast.md" },
+    { "label": "CT C-spine", "path": "CT/Neuro/07_CT_CervicalSpine.md" }
+  ],
+  "columns": [
+    { "box": "left", "folders": ["Procedures", "CT"] },
+    { "box": "right", "folders": ["MRI", "Ultrasound"] },
+    { "box": "bottom", "folders": ["XR", "Generic"] }
+  ],
+  "twoColumnFolders": ["XR"],
+  "categoryColors": {
+    "CT": "amber",
+    "XR": "blue",
+    "Ultrasound": "green",
+    "Procedures": "red",
+    "MRI": "purple",
+    "Generic": "gray"
+  }
+}
